@@ -281,7 +281,7 @@ var Ae=globalThis,Me=Ae.ShadowRoot&&(Ae.ShadyCSS===void 0||Ae.ShadyCSS.nativeSha
   ha-card.split {
     height: auto;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: var(--ha-space-3, 12px);
     box-sizing: border-box;
     gap: var(--ha-space-3, 12px);
