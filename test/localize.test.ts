@@ -41,3 +41,12 @@ test("names keep their capital inside German sentences only", () => {
   assert.equal(inSentence(hassIn("it"), "Spazzola principale"), "spazzola principale");
   assert.equal(t(hassIn("de"), "consumable.confirm", { name: inSentence(hassIn("de"), "Hauptbürste") }), "Hauptbürste zurücksetzen?");
 });
+
+test("Chinese HA locales translate actions, settings and editor labels", () => {
+  for (const language of ["zh", "zh-Hans", "zh-CN", "zh-Hans-CN"]) {
+    const hass = hassIn(language);
+    assert.equal(t(hass, "action.clean_rooms", { n: 3 }), "清扫 3 个房间");
+    assert.equal(t(hass, "sheet.station"), "基站");
+    assert.equal(t(hass, "editor.map_height"), "地图高度（像素，0 为自动）");
+  }
+});
