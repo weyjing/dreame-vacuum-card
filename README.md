@@ -215,7 +215,7 @@ hide: []
 | `show_furniture` | `boolean` | `true` | Render recognised furniture and carpets on vector maps. |
 | `show_obstacles` | `boolean` | `true` | Render interactive obstacle markers with photo popovers. |
 | `rotate` | `0`, `90`, `180`, `270` | `0` | Additional clockwise map rotation (in degrees) on top of the robot's map rotation. |
-| `map_height` | `number` | `0` | Fixed map height in pixels (the visual editor offers `0` to `1200`). `0` adapts automatically to the map's aspect ratio. |
+| `map_height` | `number` | `0` | Map height in pixels. With `0`, narrow cards follow the map aspect ratio. At a card width of 860px or more, the map uses 60% of the available width and adapts to screen height. Controls use the remaining 40%. |
 | `hide` | `string[]` | `[]` | Sections to hide: `header`, `alerts`, `status`, `map`, `modes`, `quick`, `actions`, `menu`. |
 
 ## Tile Card Features

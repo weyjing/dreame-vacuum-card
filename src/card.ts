@@ -114,6 +114,15 @@ export class DreameCard extends LitElement implements SheetHost {
   confirming?: string;
   expanded = new Set<string>();
 
+  // HA sections can be narrow even on a large screen. Only rerender at the breakpoint.
+  private _wide = false;
+  private readonly _layoutObserver = new ResizeObserver(([entry]) => {
+    const wide = entry.contentRect.width >= 860;
+    if (wide === this._wide) return;
+    this._wide = wide;
+    this.requestUpdate();
+  });
+
   private _config?: CardConfig;
   private _hass?: HomeAssistant;
   private _mode: Mode = "all";
@@ -248,6 +257,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Resumes map updates when the card is attached or the tab returns to the foreground. */
   connectedCallback() {
     super.connectedCallback();
+    this._layoutObserver.observe(this);
     document.addEventListener("visibilitychange", this._onVisibility);
     this._syncMap();
   }
@@ -265,6 +275,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
+    this._layoutObserver.disconnect();
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
@@ -719,13 +730,19 @@ export class DreameCard extends LitElement implements SheetHost {
     if (!this.vacuum) {
       return html`<ha-card><div class="card"><div class="alert warning" style="margin-top:12px"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><div class="alert-text">${this.t("error.not_found")}</div></div></div></ha-card>`;
     }
-    return html`<ha-card>
+    const showMap = !this._hidden("map");
+    const model = showMap ? this._model() : undefined;
+    const split = this._wide && !!model;
+    const map = showMap ? this._map(model, split) : nothing;
+    return html`<ha-card class=${split ? "split" : ""}>
+      ${split ? map : nothing}
       <div class="card">
         ${this._hidden("header") ? nothing : this._header()}
         ${this._hidden("alerts") ? nothing : this._alerts()}
         ${this._hidden("status") ? nothing : this._status()}
-        ${this._hidden("map") ? nothing : this._map()}
+        ${split ? nothing : map}
         ${this._hidden("modes") ? nothing : this._modesBar()}
+        ${split && model ? this._mapControls(model, true) : nothing}
         ${this._hidden("quick") ? nothing : this._quick()}
         ${this._hidden("actions") ? nothing : this._actions()}
         ${this._hidden("menu") ? nothing : this._menu()}
@@ -876,30 +893,34 @@ export class DreameCard extends LitElement implements SheetHost {
     return chips.length ? html`<div class="chips">${chips}</div>` : nothing;
   }
 
-  /**
-   * The map, or a placeholder. Everything that depends on the mode lives on top
-   * of the map (room strip at the bottom, passes and clear at the top left), so
-   * the card keeps its height when the mode changes. Without a map, the same
-   * controls sit below it.
-   */
-  private _map() {
-    const model = this._model();
+  private _mapControls(model: MapModel, split: boolean) {
+    const mode = this.mode;
+    let hint = "";
+    if (mode === "zone") {
+      hint = this._zones.length >= MAX_ZONES ? this.t("map.max_zones", { n: MAX_ZONES }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
+    } else if (mode === "spot" && !this._point) hint = this.t("hint.spot");
+    else if (mode === "goto" && !this._point) hint = this.t("hint.goto");
+    const strip = mode === "rooms" ? this._roomChips(split ? "chips" : "map-rooms") : mode === "all" ? this._orderStrip() : nothing;
+    return html`${this._targetTools(split ? "chips" : "map-tools")}
+      ${strip !== nothing ? strip : hint ? html`<div class=${split ? "map-note" : "map-hint"}>${hint}</div>` : nothing}
+      ${split && model.kind === "image" ? this._staticHint() : nothing}`;
+  }
+
+  private _staticHint() {
+    return html`<div class="map-note">${this.t("map.static_hint")}</div>`;
+  }
+
+  private _map(model: MapModel | undefined, split: boolean) {
     const mode = this.mode;
     if (model) {
       const cfg = this._config!;
       const rot = (((model.rotation ?? 0) + (cfg.rotate ?? 0)) % 360 + 360) % 360;
       const wb = worldBox(model.bounds, rot);
       const aspect = Math.min(1.8, Math.max(0.8, (wb.maxX - wb.minX) / Math.max(1, wb.maxY - wb.minY)));
-      // Map height from its shape plus the band reserved for the bottom strip (100cqw = card width)
-      const size = cfg.map_height ? `height:${Number(cfg.map_height)}px` : `height:calc(100cqw / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
-      let hint = "";
-      if (mode === "zone") {
-        hint = this._zones.length >= MAX_ZONES ? this.t("map.max_zones", { n: MAX_ZONES }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
-      } else if (mode === "spot" && !this._point) hint = this.t("hint.spot");
-      else if (mode === "goto" && !this._point) hint = this.t("hint.goto");
-      const strip = mode === "rooms" ? this._roomChips("map-rooms") : mode === "all" ? this._orderStrip() : nothing;
+      const size = cfg.map_height ? `height:${Number(cfg.map_height)}px`
+        : split ? "height:100%" : `height:calc(100cqw / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
       const extras = this._mapExtras();
-      return html`<div class="map-wrap">
+      return html`<div class="map-wrap" ?data-auto=${!cfg.map_height}>
           <dreame-card-map
             style=${size}
             .model=${model}
@@ -909,7 +930,7 @@ export class DreameCard extends LitElement implements SheetHost {
             .zones=${this._zones}
             .point=${this._point}
             .extraRotation=${cfg.rotate ?? 0}
-            .insetBottom=${MAP_BOTTOM_BAND}
+            .insetBottom=${split ? 0 : MAP_BOTTOM_BAND}
             .showPath=${cfg.show_path !== false}
             .showRestrictions=${cfg.show_restrictions !== false}
             .showLabels=${cfg.show_room_labels !== false}
@@ -928,10 +949,9 @@ export class DreameCard extends LitElement implements SheetHost {
             @zones-change=${(e: CustomEvent) => { this._zones = e.detail.zones; this.requestUpdate(); }}
             @point-change=${(e: CustomEvent) => { this._point = e.detail.point; this.requestUpdate(); }}
           ></dreame-card-map>
-          ${this._targetTools("map-tools")}
-          ${strip !== nothing ? strip : hint ? html`<div class="map-hint">${hint}</div>` : nothing}
+          ${split ? nothing : this._mapControls(model, false)}
         </div>
-        ${model.kind === "image" ? html`<div class="map-note">${this.t("map.static_hint")}</div>` : nothing}`;
+        ${!split && model.kind === "image" ? this._staticHint() : nothing}`;
     }
     const hasCamera = !!this.eid("camera.map_data") || !!this.eid("camera.map");
     const loading = this._loader.loading || !!this._imageLoading;

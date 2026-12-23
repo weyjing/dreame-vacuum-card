@@ -287,6 +287,38 @@ export const cardStyles = css`
     width: 100%;
     max-height: 70vh;
   }
+  ha-card.split {
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    padding: var(--ha-space-3, 12px);
+    box-sizing: border-box;
+    gap: var(--ha-space-3, 12px);
+  }
+  .split > .map-wrap:not([data-auto]) {
+    align-self: start;
+  }
+  .split > .map-wrap[data-auto] > dreame-card-map {
+    position: absolute;
+    inset: 0;
+  }
+  .split > .map-wrap[data-auto] {
+    min-height: clamp(360px, 100dvh - 136px, 840px);
+  }
+  .split dreame-card-map {
+    max-height: none;
+  }
+  .split > .card {
+    padding: 0;
+    min-width: 0;
+  }
+  .split .tile {
+    padding-top: 0;
+  }
+  .split .map-rooms {
+    position: relative;
+    padding: 0;
+  }
   .map-hint {
     position: absolute;
     left: var(--ha-space-2, 8px);
