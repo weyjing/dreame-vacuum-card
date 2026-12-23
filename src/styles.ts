@@ -792,6 +792,46 @@ export const cardStyles = css`
     background: var(--warning-color, #ffa600);
   }
 
+  /* Share only the spare height of the landscape controls pane. The base
+     heights remain the flex bases, so larger icons never size the map row. */
+  @media (orientation: landscape) {
+    .split .segmented,
+    .split .actions {
+      flex: 1 0 42px;
+      max-height: 68px;
+      container-type: size;
+    }
+    .split .option {
+      --mdc-icon-size: clamp(18px, 54cqh, 30px);
+    }
+    .split .actions .button {
+      height: auto;
+      --mdc-icon-size: clamp(20px, 48cqh, 32px);
+    }
+    .split .actions .icon {
+      flex-basis: clamp(42px, min(100cqh, 14cqw), 64px);
+    }
+    .split .menu {
+      flex: 2 0 auto;
+      font-size: var(--ha-font-size-xs, 10px);
+      max-height: calc(70px + 1lh);
+    }
+    @container (max-width: 420px) {
+      .split .menu {
+        max-height: calc(140px + 2lh + var(--ha-space-1, 4px));
+      }
+    }
+    .split .menu-item {
+      container-type: size;
+      box-sizing: border-box;
+      min-height: calc(38px + 1lh);
+      justify-content: center;
+    }
+    .split .menu-item ha-icon {
+      --mdc-icon-size: clamp(22px, 100cqh - 1lh - 2px, 34px);
+    }
+  }
+
   /* ---------------------------------------------------------- dialog */
   dialog {
     width: min(580px, 95vw);
