@@ -496,6 +496,47 @@ export const cardStyles = css`
     background: var(--text-primary-color, #fff);
     color: var(--card-accent);
   }
+  .room-picker {
+    display: grid;
+    grid-template-columns: repeat(var(--room-columns), minmax(44px, 1fr));
+    gap: 6px;
+    container-type: inline-size;
+    overflow-x: auto;
+  }
+  .room-picker .chip {
+    min-width: 0;
+    height: 44px;
+    padding: 0 4px;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 22px;
+    font-size: var(--ha-font-size-m, 14px);
+    --mdc-icon-size: 22px;
+  }
+  .room-picker .chip .order {
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 50%;
+    font-size: var(--ha-font-size-s, 12px);
+  }
+  .room-picker .chip > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @container (max-width: 440px) {
+    .room-picker .chip {
+      flex-direction: column;
+      gap: 1px;
+      padding: 0;
+      border-radius: var(--radius);
+      font-size: var(--ha-font-size-s, 12px);
+    }
+    .room-picker .chip > span:last-child {
+      max-width: 100%;
+    }
+  }
   .map-placeholder {
     position: relative;
     min-height: 160px;

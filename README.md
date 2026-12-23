@@ -37,7 +37,7 @@ A native-feeling [Home Assistant](https://www.home-assistant.io/) dashboard card
 - **Live cleaning order** wraps across rows in whole-home mode, highlighting the active room and checking off completed ones as the run progresses.
 - **Recognised furniture, carpets, and obstacles** overlaid on the map. Tap any obstacle marker to inspect its photo, detected class, room, and confidence score.
 - **Floor switcher** on the map for robots with multi-floor maps: a chip shows the current floor and lists the others. It is locked during a run, and a change of floor, from the card or by the robot itself, clears picked rooms, zones, and points, since room numbers repeat on every floor.
-- **Scrollable room selection** on narrow cards: swipe with a finger, drag with the mouse, or use the mouse wheel; a fade marks the side with more chips.
+- **Two-row room selection** uses 44px touch targets. Compact cards stack the icon above the room name.
 
 ### Cleaning Control & Quick Settings
 - **All cleaning modes** in one place: whole home, ordered room selection (tap rooms in the sequence you want), custom zones (draw up to 5 rectangles; drag to move, resize via corner handle or arrow keys in 100 mm steps, or delete), spot cleaning, and go-to, with **1 to 3 passes**.

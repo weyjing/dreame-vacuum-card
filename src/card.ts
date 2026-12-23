@@ -77,6 +77,7 @@ const PENDING_MS = 5000;
 const NONE: never[] = [];
 /** Height of the band at the bottom of the map kept free for the room strip or the hint, in px. */
 const MAP_BOTTOM_BAND = 48;
+const ROOM_PICKER_BAND = 110; // Two 44px rows, 6px gap and 8px padding on both sides.
 const DEBOUNCE_MS = 700;
 
 /** Battery icon for a level (0-100) and charging state, from the MDI set Home Assistant ships. */
@@ -924,7 +925,7 @@ export class DreameCard extends LitElement implements SheetHost {
       const rot = (((model.rotation ?? 0) + (cfg.rotate ?? 0)) % 360 + 360) % 360;
       const wb = worldBox(model.bounds, rot);
       const aspect = Math.min(1.8, Math.max(0.8, (wb.maxX - wb.minX) / Math.max(1, wb.maxY - wb.minY)));
-      const bottomBand = split || mode === "all" ? 0 : MAP_BOTTOM_BAND;
+      const bottomBand = split || mode === "all" ? 0 : mode === "rooms" ? ROOM_PICKER_BAND : MAP_BOTTOM_BAND;
       const size = cfg.map_height ? `height:${Number(cfg.map_height)}px`
         : split ? "height:100%" : `height:calc(100cqw / ${aspect.toFixed(3)} + ${bottomBand}px)`;
       const extras = this._mapExtras();
@@ -1065,15 +1066,15 @@ export class DreameCard extends LitElement implements SheetHost {
     return this._obstaclePop.render(content, "dialog", o?.type ?? this.t("obstacle.unknown"));
   }
 
-  /** Room chips for rooms mode, with the selection order; `cls` picks the on-map strip or the plain row. */
+  /** Keep the visible rooms in two rows, ordered left to right, including after selection. */
   private _roomChips(cls: string) {
     const rooms = this.rooms.filter((r) => !r.hidden);
     if (this.mode !== "rooms" || !rooms.length) return nothing;
-    return html`<div class=${cls} role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
+    return html`<div class="room-picker ${cls}" style="--room-columns:${Math.ceil(rooms.length / 2)}" role="group" aria-label=${this.t("mode.rooms")} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
       @pointerdown=${onStripPointerDown} @pointermove=${onStripPointerMove} @pointerup=${onStripPointerUp} @pointercancel=${onStripPointerUp}>
       ${rooms.map((r) => {
         const i = this._selected.indexOf(r.id);
-        return html`<button class="chip" aria-pressed=${i >= 0 ? "true" : "false"} style="--chip-color:${roomColor(r.id)}" @click=${() => this._toggleRoom(r.id)}>
+        return html`<button class="chip" title=${r.name} aria-pressed=${i >= 0 ? "true" : "false"} style="--chip-color:${roomColor(r.id)}" @click=${() => this._toggleRoom(r.id)}>
           ${i >= 0 ? html`<span class="order">${i + 1}</span>` : html`<ha-icon icon=${r.icon || "mdi:home-outline"}></ha-icon>`}<span>${r.name}</span>
         </button>`;
       })}
