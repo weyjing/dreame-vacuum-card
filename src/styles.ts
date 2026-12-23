@@ -315,10 +315,6 @@ export const cardStyles = css`
   .split .tile {
     padding-top: 0;
   }
-  .split .map-rooms {
-    position: relative;
-    padding: 0;
-  }
   .map-hint {
     position: absolute;
     left: var(--ha-space-2, 8px);
@@ -410,6 +406,15 @@ export const cardStyles = css`
     cursor: pointer;
     font-size: 16px;
   }
+  .cleaning-order .chip {
+    max-width: 100%;
+  }
+  .cleaning-order .chip > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cleaning-order .chip,
   .map-tools .chip,
   .map-rooms .chip {
     flex: none;
@@ -418,18 +423,18 @@ export const cardStyles = css`
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
   }
   .map-rooms .chip[aria-pressed="true"],
-  .map-rooms .chip[aria-current="true"] {
+  .cleaning-order .chip[aria-current="true"] {
     background: var(--card-accent);
     color: var(--text-primary-color, #fff);
   }
   .map-rooms .chip[aria-pressed="true"]::before,
-  .map-rooms .chip[aria-current="true"]::before {
+  .cleaning-order .chip[aria-current="true"]::before {
     display: none;
   }
-  .map-rooms .chip.done {
+  .cleaning-order .chip.done {
     color: var(--secondary-text-color);
   }
-  .map-rooms .chip.done .order {
+  .cleaning-order .chip.done .order {
     background: var(--success-color, #43a047);
     color: var(--text-primary-color, #fff);
   }
@@ -487,7 +492,7 @@ export const cardStyles = css`
     font-variant-numeric: tabular-nums;
   }
   .map-rooms .chip[aria-pressed="true"] .order,
-  .map-rooms .chip[aria-current="true"] .order {
+  .cleaning-order .chip[aria-current="true"] .order {
     background: var(--text-primary-color, #fff);
     color: var(--card-accent);
   }

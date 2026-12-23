@@ -34,10 +34,10 @@ A native-feeling [Home Assistant](https://www.home-assistant.io/) dashboard card
 ### Interactive Map & Navigation
 - **Vector map** decoded directly from `camera.<name>_map_data` into interactive SVG, rendering colored rooms with labels, walls, no-go and no-mop zones, virtual walls, live cleaning path, robot pose, and dock. If that camera is unavailable, the card falls back to the integration's rendered map image with calibration points.
 - **Smooth pan & zoom** up to 8× via pinch, `Ctrl` + wheel, double-click, or on-map buttons.
-- **Live cleaning order** pinned along the bottom of the map in whole-home mode, highlighting the active room and checking off completed ones as the run progresses.
+- **Live cleaning order** wraps across rows in whole-home mode, highlighting the active room and checking off completed ones as the run progresses.
 - **Recognised furniture, carpets, and obstacles** overlaid on the map. Tap any obstacle marker to inspect its photo, detected class, room, and confidence score.
 - **Floor switcher** on the map for robots with multi-floor maps: a chip shows the current floor and lists the others. It is locked during a run, and a change of floor, from the card or by the robot itself, clears picked rooms, zones, and points, since room numbers repeat on every floor.
-- **Scrollable chip strips** for rooms and the cleaning order: swipe with a finger, drag with the mouse, or use the mouse wheel; a fade marks the side with more chips.
+- **Scrollable room selection** on narrow cards: swipe with a finger, drag with the mouse, or use the mouse wheel; a fade marks the side with more chips.
 
 ### Cleaning Control & Quick Settings
 - **All cleaning modes** in one place: whole home, ordered room selection (tap rooms in the sequence you want), custom zones (draw up to 5 rectangles; drag to move, resize via corner handle or arrow keys in 100 mm steps, or delete), spot cleaning, and go-to, with **1 to 3 passes**.

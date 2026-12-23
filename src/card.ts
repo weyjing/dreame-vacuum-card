@@ -154,8 +154,6 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Photo and details of the obstacle tapped on the map. */
   private _obstaclePop = new Popover(this, "obstacle-pop", 240);
   private _extrasCache?: { key?: HassEntity; furniture: Furniture[]; carpets: number[][]; obstacles: Obstacle[] };
-  /** Room the order strip last scrolled to, so it scrolls again only when the robot moves on. */
-  private _stripRoom?: string;
   /** Sheet shown at the last render, to react when the user switches to another one. */
   private _shownSheet?: SheetName;
 
@@ -189,7 +187,6 @@ export class DreameCard extends LitElement implements SheetHost {
     this._remoteHalt(false);
     this._sheet = undefined;
     this._shownSheet = undefined;
-    this._stripRoom = undefined;
     this.confirming = undefined;
     this.expanded.clear();
     this._selected = [];
@@ -751,6 +748,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${split ? nothing : map}
         ${this._hidden("modes") ? nothing : this._modesBar()}
         ${split && model ? this._mapControls(model, true) : nothing}
+        ${model && this.mode === "all" ? this._orderList() : nothing}
         ${this._hidden("quick") ? nothing : this._quick()}
         ${this._hidden("actions") ? nothing : this._actions()}
         ${compact ? nothing : menu}
@@ -909,7 +907,7 @@ export class DreameCard extends LitElement implements SheetHost {
       hint = this._zones.length >= MAX_ZONES ? this.t("map.max_zones", { n: MAX_ZONES }) : this.t(this._zones.length ? "hint.zone_edit" : "hint.zone");
     } else if (mode === "spot" && !this._point) hint = this.t("hint.spot");
     else if (mode === "goto" && !this._point) hint = this.t("hint.goto");
-    const strip = mode === "rooms" ? this._roomChips(split ? "chips" : "map-rooms") : mode === "all" ? this._orderStrip() : nothing;
+    const strip = mode === "rooms" ? this._roomChips(split ? "chips" : "map-rooms") : nothing;
     return html`${this._targetTools(split ? "chips" : "map-tools")}
       ${strip !== nothing ? strip : hint ? html`<div class=${split ? "map-note" : "map-hint"}>${hint}</div>` : nothing}
       ${split && model.kind === "image" ? this._staticHint() : nothing}`;
@@ -926,8 +924,9 @@ export class DreameCard extends LitElement implements SheetHost {
       const rot = (((model.rotation ?? 0) + (cfg.rotate ?? 0)) % 360 + 360) % 360;
       const wb = worldBox(model.bounds, rot);
       const aspect = Math.min(1.8, Math.max(0.8, (wb.maxX - wb.minX) / Math.max(1, wb.maxY - wb.minY)));
+      const bottomBand = split || mode === "all" ? 0 : MAP_BOTTOM_BAND;
       const size = cfg.map_height ? `height:${Number(cfg.map_height)}px`
-        : split ? "height:100%" : `height:calc(100cqw / ${aspect.toFixed(3)} + ${MAP_BOTTOM_BAND}px)`;
+        : split ? "height:100%" : `height:calc(100cqw / ${aspect.toFixed(3)} + ${bottomBand}px)`;
       const extras = this._mapExtras();
       return html`<div class="map-wrap" ?data-auto=${!cfg.map_height}>
           <dreame-card-map
@@ -939,7 +938,7 @@ export class DreameCard extends LitElement implements SheetHost {
             .zones=${this._zones}
             .point=${this._point}
             .extraRotation=${cfg.rotate ?? 0}
-            .insetBottom=${split ? 0 : MAP_BOTTOM_BAND}
+            .insetBottom=${bottomBand}
             .showPath=${cfg.show_path !== false}
             .showRestrictions=${cfg.show_restrictions !== false}
             .showLabels=${cfg.show_room_labels !== false}
@@ -991,11 +990,11 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   /**
-   * Whole-home mode: the cleaning order in the map's bottom band. While a job
+   * Whole-home mode: the cleaning order wraps below the mode controls. While a job
    * runs, the current room is filled and the finished ones get a check. A chip
    * opens that room in the Rooms sheet, where the order can be changed.
    */
-  private _orderStrip() {
+  private _orderList() {
     const rooms = this._cleaningOrder();
     if (rooms.length < 2) return nothing;
     const v = this.vacuum;
@@ -1003,8 +1002,7 @@ export class DreameCard extends LitElement implements SheetHost {
     const current = running ? Number(v!.attributes.current_segment) : NaN;
     const done = new Set<number>(running && Array.isArray(v!.attributes.completed_segments) ? v!.attributes.completed_segments.map(Number) : []);
     const title = this.t("group.order");
-    return html`<div class="map-rooms" role="group" aria-label=${title} @wheel=${wheelToHorizontal} @scroll=${onStripScroll}
-      @pointerdown=${onStripPointerDown} @pointermove=${onStripPointerMove} @pointerup=${onStripPointerUp} @pointercancel=${onStripPointerUp}>
+    return html`<div class="chips cleaning-order" role="group" aria-label=${title}>
       <span class="strip-label" title=${title}><ha-icon icon="mdi:sort-numeric-ascending"></ha-icon><span>${title}</span></span>
       ${rooms.map((r, i) => {
         const isDone = done.has(r.id);
@@ -1020,7 +1018,6 @@ export class DreameCard extends LitElement implements SheetHost {
     </div>`;
   }
 
-  /** Scrolls the order strip (not the page) so the room being cleaned is in the middle, once per room. */
   /** A newly shown sheet starts at its top, with its tab scrolled into view in the tab row. */
   private _onSheetSwitched() {
     if (this._sheet === this._shownSheet) return;
@@ -1034,19 +1031,6 @@ export class DreameCard extends LitElement implements SheetHost {
       const left = tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
       tabs.scrollTo({ left: Math.max(0, left), behavior: "auto" });
     }
-  }
-
-  private _scrollStripToCurrent() {
-    const chip = this.renderRoot.querySelector<HTMLElement>('.map-rooms .chip[aria-current="true"]');
-    const key = chip?.title;
-    if (!chip || key === this._stripRoom) {
-      if (!chip) this._stripRoom = undefined;
-      return;
-    }
-    this._stripRoom = key;
-    const strip = chip.parentElement!;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    strip.scrollTo({ left: chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
   }
 
   /** Opens the Rooms sheet with one room expanded. */
@@ -1266,7 +1250,6 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Opens or closes the native dialog to match the selected sheet; keeps the current room in view. Popovers place themselves. */
   protected updated() {
-    this._scrollStripToCurrent();
     this._onSheetSwitched();
     this.renderRoot.querySelectorAll(".map-rooms").forEach(updateFade);
     const dialog = this.renderRoot.querySelector("dialog");
