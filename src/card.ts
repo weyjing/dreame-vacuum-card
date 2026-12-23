@@ -116,6 +116,8 @@ export class DreameCard extends LitElement implements SheetHost {
 
   // HA sections can be narrow even on a large screen. Only rerender at the breakpoint.
   private _wide = false;
+  private readonly _landscape = window.matchMedia("(orientation: landscape)");
+  private readonly _onOrientation = () => this.requestUpdate();
   private readonly _layoutObserver = new ResizeObserver(([entry]) => {
     const wide = entry.contentRect.width >= 860;
     if (wide === this._wide) return;
@@ -258,6 +260,7 @@ export class DreameCard extends LitElement implements SheetHost {
   connectedCallback() {
     super.connectedCallback();
     this._layoutObserver.observe(this);
+    this._landscape.addEventListener("change", this._onOrientation);
     document.addEventListener("visibilitychange", this._onVisibility);
     this._syncMap();
   }
@@ -276,6 +279,7 @@ export class DreameCard extends LitElement implements SheetHost {
   /** Stops map downloads and pending number changes when the card leaves the page. */
   disconnectedCallback() {
     this._layoutObserver.disconnect();
+    this._landscape.removeEventListener("change", this._onOrientation);
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this._onVisibility);
     this._remoteHalt(true);
@@ -593,6 +597,7 @@ export class DreameCard extends LitElement implements SheetHost {
 
   /** Switches mode; a picked point only makes sense in spot and go to. */
   private _setMode(mode: Mode) {
+    if (mode !== "all") this._obstaclePop.close();
     this._mode = mode;
     if (mode !== "spot" && mode !== "goto") this._point = undefined;
     this.requestUpdate();
@@ -602,7 +607,7 @@ export class DreameCard extends LitElement implements SheetHost {
   private _toggleRoom(id: number) {
     if (this.mode !== "rooms") {
       if (!this._modes().includes("rooms")) return;
-      this._mode = "rooms";
+      this._setMode("rooms");
       this._selected = [];
     }
     this._selected = this._selected.includes(id) ? this._selected.filter((r) => r !== id) : [...this._selected, id];
@@ -733,11 +738,14 @@ export class DreameCard extends LitElement implements SheetHost {
     const showMap = !this._hidden("map");
     const model = showMap ? this._model() : undefined;
     const split = this._wide && !!model;
+    const compact = this._wide && this._landscape.matches;
+    const menu = this._hidden("menu") ? nothing : this._menu(compact);
+    const headerMenu = compact ? menu : nothing;
     const map = showMap ? this._map(model, split) : nothing;
     return html`<ha-card class=${split ? "split" : ""}>
       ${split ? map : nothing}
       <div class="card">
-        ${this._hidden("header") ? nothing : this._header()}
+        ${this._hidden("header") ? headerMenu : this._header(headerMenu)}
         ${this._hidden("alerts") ? nothing : this._alerts()}
         ${this._hidden("status") ? nothing : this._status()}
         ${split ? nothing : map}
@@ -745,7 +753,7 @@ export class DreameCard extends LitElement implements SheetHost {
         ${split && model ? this._mapControls(model, true) : nothing}
         ${this._hidden("quick") ? nothing : this._quick()}
         ${this._hidden("actions") ? nothing : this._actions()}
-        ${this._hidden("menu") ? nothing : this._menu()}
+        ${compact ? nothing : menu}
       </div>
       ${this._sheet ? nothing : this._selectMenu()}
       ${this._sheet ? nothing : this._obstaclePanel()}
@@ -754,7 +762,7 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   /** Tile-style header: icon tinted by state, name, status line and battery. */
-  private _header() {
+  private _header(menu: TemplateResult | typeof nothing) {
     const v = this.vacuum!;
     const err = this.st(this.eid("sensor.error"));
     const hasError = v.state === "error" || (hasValue(err) && !NO_ERROR.has(err.state));
@@ -789,6 +797,7 @@ export class DreameCard extends LitElement implements SheetHost {
             <ha-icon icon=${batteryIcon(level, charging)}></ha-icon>${Math.round(level)}%
           </button>`
         : nothing}
+      ${menu}
     </div>`;
   }
 
@@ -926,7 +935,7 @@ export class DreameCard extends LitElement implements SheetHost {
             .model=${model}
             .mode=${mode}
             .rooms=${this.rooms}
-            .selected=${this._selected}
+            .selected=${mode === "rooms" ? this._selected : NONE}
             .zones=${this._zones}
             .point=${this._point}
             .extraRotation=${cfg.rotate ?? 0}
@@ -1204,7 +1213,7 @@ export class DreameCard extends LitElement implements SheetHost {
   }
 
   /** Buttons that open the sheets; a dot marks the ones that need attention. */
-  private _menu() {
+  private _menu(compact: boolean) {
     const lowConsumable = CONSUMABLES.some((c) => {
       const st = this.st(this.eid(`sensor.${c.key}_left`));
       return hasValue(st) && Number(st.state) <= 10;
@@ -1217,6 +1226,15 @@ export class DreameCard extends LitElement implements SheetHost {
       maintenance: lowConsumable || this.st(this.eid("binary_sensor.maintenance"))?.state === "on",
       station: tankIssue,
     };
+    if (compact) {
+      const attention = SHEETS.filter((s) => dots[s.name]);
+      const label = [this.t("editor.section.menu"), ...attention.map((s) => this.t(`sheet.${s.name}` as StringKey))].join(" · ");
+      return html`<button class="menu-trigger" aria-haspopup="dialog" title=${label} aria-label=${label}
+        @click=${() => this._openSheet(attention[0]?.name ?? "cleaning")}>
+        <ha-icon icon="mdi:dots-horizontal"></ha-icon>
+        ${attention.length ? html`<span class="dot"></span>` : nothing}
+      </button>`;
+    }
     return html`<div class="menu">
       ${SHEETS.map((s) => html`<button class="menu-item" @click=${() => this._openSheet(s.name)}>
         ${dots[s.name] ? html`<span class="dot"></span>` : nothing}

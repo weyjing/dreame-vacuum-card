@@ -168,6 +168,10 @@ If you added this repository as a custom repository before, you can keep it: the
 
 ## Configuration
 
+Wide landscape cards place a single menu button next to the battery. It opens the tabbed dialog, prioritizing station or maintenance warnings. Narrow and portrait cards keep the shortcut row.
+
+Rooms, Zone, Spot and Go to keep the vector floor plan, restrictions, furniture and current targets visible while hiding previous activity, robot, dock and obstacles. Switch to Whole home to see them again. Layers baked into a static camera image cannot be separated.
+
 Add **Dreame Card** from the visual card picker and select your robot, with no entity IDs to type. The card resolves every entity belonging to the selected device automatically.
 
 ### Minimal YAML
@@ -210,10 +214,10 @@ hide: []
 | `modes` | `string[]` | `[all, rooms, zone, spot, goto]` | Enabled cleaning modes and their display order. |
 | `default_mode` | `string` | First item in `modes` | Mode selected when the card loads. |
 | `show_room_labels` | `boolean` | `true` | Render room names on the map. |
-| `show_path` | `boolean` | `true` | Render the robot's cleaning path. |
+| `show_path` | `boolean` | `true` | Render the cleaning path in Whole home mode. |
 | `show_restrictions` | `boolean` | `true` | Render no-go zones, no-mop zones, and virtual walls. |
 | `show_furniture` | `boolean` | `true` | Render recognised furniture and carpets on vector maps. |
-| `show_obstacles` | `boolean` | `true` | Render interactive obstacle markers with photo popovers. |
+| `show_obstacles` | `boolean` | `true` | Render interactive obstacle markers in Whole home mode. |
 | `rotate` | `0`, `90`, `180`, `270` | `0` | Additional clockwise map rotation (in degrees) on top of the robot's map rotation. |
 | `map_height` | `number` | `0` | Map height in pixels. With `0`, narrow cards follow the map aspect ratio. At a card width of 860px or more, the map uses 60% of the available width and adapts to screen height. Controls use the remaining 40%. |
 | `hide` | `string[]` | `[]` | Sections to hide: `header`, `alerts`, `status`, `map`, `modes`, `quick`, `actions`, `menu`. |

@@ -790,6 +790,14 @@ export class DreameCardMap extends LitElement {
           ${m.noMop.map((p) => svg`<polygon class="nomop" vector-effect="non-scaling-stroke" points=${poly(p)}></polygon>`)}
           ${m.virtualWalls.map((p) => svg`<line class="vwall" vector-effect="non-scaling-stroke" x1=${p[0]} y1=${p[1]} x2=${p[2]} y2=${p[3]}></line>`)}`
         : nothing}
+      ${this.mode === "all" ? this._activity(m) : nothing}
+    `;
+  }
+
+  /** Live and past activity must not obscure the next target. */
+  private _activity(m: Extract<MapModel, { kind: "vector" }>) {
+    const poly = (pts: number[]) => pts.join(" ");
+    return svg`
       ${m.activeZones.map((p) => svg`<polygon class="active-zone" vector-effect="non-scaling-stroke" points=${poly(p)}></polygon>`)}
       ${this.showPath && m.paths.length ? this._path(m.paths) : nothing}
       ${m.charger ? this._charger(m.charger.x, m.charger.y, this._markerScale(15, 9)) : nothing}
@@ -913,8 +921,7 @@ export class DreameCardMap extends LitElement {
       const [sx, sy] = this._toScreen(mmToContent(model, this.point[0], this.point[1]));
       pin = html`<ha-icon class="pin" style="left:${sx}px;top:${sy}px" icon=${this.mode === "goto" ? "mdi:map-marker" : "mdi:map-marker-radius"}></ha-icon>`;
     }
-    // Obstacles only where they don't get in the way of picking a point or a zone
-    const obstacles = this.mode === "all" || this.mode === "rooms"
+    const obstacles = this.mode === "all"
       ? this.obstacles.map((o) => {
           const [sx, sy] = this._toScreen(mmToContent(model, o.x, o.y));
           if (sx < 0 || sy < 0 || sx > this._size[0] || sy > this._size[1]) return nothing;

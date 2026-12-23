@@ -782,6 +782,23 @@ export const cardStyles = css`
       background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     }
   }
+  .menu-trigger {
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius);
+    --mdc-icon-size: 28px;
+    background: color-mix(in srgb, var(--card-accent) 10%, transparent);
+  }
+  .card > .menu-trigger {
+    align-self: flex-end;
+  }
+  .menu-trigger:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--card-accent) 18%, transparent);
+  }
+  .menu-trigger .dot,
   .menu-item .dot {
     position: absolute;
     top: 6px;
@@ -810,25 +827,6 @@ export const cardStyles = css`
     }
     .split .actions .icon {
       flex-basis: clamp(42px, min(100cqh, 14cqw), 64px);
-    }
-    .split .menu {
-      flex: 2 0 auto;
-      font-size: var(--ha-font-size-xs, 10px);
-      max-height: calc(70px + 1lh);
-    }
-    @container (max-width: 420px) {
-      .split .menu {
-        max-height: calc(140px + 2lh + var(--ha-space-1, 4px));
-      }
-    }
-    .split .menu-item {
-      container-type: size;
-      box-sizing: border-box;
-      min-height: calc(38px + 1lh);
-      justify-content: center;
-    }
-    .split .menu-item ha-icon {
-      --mdc-icon-size: clamp(22px, 100cqh - 1lh - 2px, 34px);
     }
   }
 
